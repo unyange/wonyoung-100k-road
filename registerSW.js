@@ -1,0 +1,1 @@
+if('serviceWorker' in navigator) {window.addEventListener('load', () => {navigator.serviceWorker.register('/wonyoung-100k-road/sw.js', { scope: '/wonyoung-100k-road/' })})}

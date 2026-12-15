@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  /* Warm Sage & Cream Coach Palette */
+  --bg-page: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2ede4;
+  --bg-sage-soft: #e7efe8;
+  --bg-terracotta-soft: #f7ebe4;
+
+  --border-subtle: #e4ddd0;
+  --border-strong: #cfc5b4;
+
+  --text-primary: #1f2922;
+  --text-secondary: #4e5e53;
+
+  --accent-sage: #3d6147;
+  --accent-sage-hover: #31503a;
+  --accent-terracotta: #b86940;
+
+  /* Semantic Traffic Light Colors (WCAG AA contrast) */
+  --status-green-bg: #e7f2ea;
+  --status-green-text: #225432;
+  --status-cond-bg: #edf4ee;
+  --status-cond-text: #355e43;
+  --status-yellow-bg: #fbf3de;
+  --status-yellow-text: #83560b;
+  --status-red-bg: #fbeaea;
+  --status-red-text: #962727;
+  --status-unknown-bg: #efeae0;
+  --status-unknown-text: #4e5e53;
+
+  /* Strict 3-size body scale + display H1 */
+  --text-display: 1.5rem;
+  --text-heading: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.type-display {
+  font-size: var(--text-display);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+
+.type-heading {
+  font-size: var(--text-heading);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+}
+
+.type-body {
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.type-sm {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+/* Explicit property transitions (never transition: all) */
+.ui-transition {
+  transition-property: background-color, border-color, color, opacity, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-transition {
+    transition-duration: 0ms;
+  }
+}
+
+/* Safe area padding for mobile bottom nav */
+.pb-nav-safe {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.nav-bottom-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+}
+
+/* Clean custom number inputs */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+}

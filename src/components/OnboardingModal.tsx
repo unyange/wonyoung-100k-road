@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Mountain, ShieldCheck } from 'lucide-react';
+import { WeightSetupPanel } from './WeightSetupPanel';
 import type {
   BlockLength,
   KneeStatus,
@@ -222,6 +223,27 @@ export function OnboardingModal({ profile, onComplete }: OnboardingModalProps) {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* 5. 시작 무게 & 점진적 과부하 설정 (선택 입력, 나중에 설정 탭에서도 변경 가능) */}
+          <div className="p-5">
+            <WeightSetupPanel
+              compact
+              startingWeights={draft.startingWeights}
+              weightIncrements={draft.weightIncrements}
+              onChangeWeight={(key, value) =>
+                setDraft((p) => ({
+                  ...p,
+                  startingWeights: { ...p.startingWeights, [key]: value },
+                }))
+              }
+              onChangeIncrement={(key, step) =>
+                setDraft((p) => ({
+                  ...p,
+                  weightIncrements: { ...p.weightIncrements, [key]: step },
+                }))
+              }
+            />
           </div>
         </section>
 

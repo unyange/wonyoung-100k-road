@@ -15,6 +15,7 @@ import {
   Mountain,
   ShieldAlert,
   Timer,
+  TrendingUp,
   Utensils,
 } from 'lucide-react';
 import {
@@ -23,7 +24,8 @@ import {
   SCIENCE_CITATIONS,
   SESSION_SCIENCE_TIPS,
 } from '../data/science';
-import { evaluateExerciseProgression, evaluatePreCheckSafety } from '../engine/safety';
+import { computeAutoLoadTarget } from '../engine/progression';
+import { evaluatePreCheckSafety } from '../engine/safety';
 import { ensureExerciseLog } from '../store/storage';
 import type {
   DayLog,
@@ -181,12 +183,19 @@ export function TodayView({
     ex: ExercisePrescription,
     effectiveSetCount: number,
     setIdx: number,
+    defaultAutoWeight: number | null,
     patch: { completed?: boolean; weightKg?: number | null; reps?: number | null }
   ) => {
-    const defaultWeight = lastWeights[ex.id] ?? null;
+    const defaultWeight = defaultAutoWeight ?? lastWeights[ex.id] ?? null;
+    const effectiveWeightForSave =
+      patch.weightKg !== undefined
+        ? patch.weightKg
+        : patch.completed === true
+          ? defaultWeight
+          : null;
     const updatedWeight =
-      patch.weightKg !== undefined && patch.weightKg !== null && patch.weightKg > 0
-        ? { exerciseId: ex.id, weightKg: patch.weightKg }
+      effectiveWeightForSave !== null && effectiveWeightForSave > 0
+        ? { exerciseId: ex.id, weightKg: effectiveWeightForSave }
         : undefined;
 
     onUpdateDayLog((prev) => {
@@ -216,9 +225,10 @@ export function TodayView({
   const handleExerciseMeta = (
     ex: ExercisePrescription,
     effectiveSetCount: number,
+    defaultAutoWeight: number | null,
     patch: { lastSetEffort?: LastSetEffort | null; goodForm?: boolean | null }
   ) => {
-    const defaultWeight = lastWeights[ex.id] ?? null;
+    const defaultWeight = defaultAutoWeight ?? lastWeights[ex.id] ?? null;
     onUpdateDayLog((prev) => {
       const exLog = ensureExerciseLog(prev, ex.id, effectiveSetCount, defaultWeight);
       return {
@@ -1019,18 +1029,31 @@ export function TodayView({
                 );
               }
 
-              const defaultWeight = lastWeights[ex.id] ?? null;
-              const exLog = ensureExerciseLog(dayLog, ex.id, effectiveSets, defaultWeight);
-              const prog = evaluateExerciseProgression(
-                ex.id,
-                ex.repsUpper,
-                ex.progressionEligible,
+              const autoLoad = computeAutoLoadTarget(
+                ex,
                 weekPlan,
+                selectedDayIndex,
+                dayPlan.strengthType,
+                profile,
                 safety,
                 allLogs,
-                profile.blockLength
+                isLightMode
               );
+              const defaultWeight = ex.isBodyweight
+                ? null
+                : (autoLoad.targetWeightKg ?? lastWeights[ex.id] ?? null);
+              const exLog = ensureExerciseLog(dayLog, ex.id, effectiveSets, defaultWeight);
               const isCueOpen = openExerciseCue === ex.id;
+
+              const autoBannerClass =
+                autoLoad.mode === 'step_up'
+                  ? 'bg-[var(--bg-sage-soft)] text-[var(--accent-sage)]'
+                  : autoLoad.mode === 'deload' ||
+                      autoLoad.mode === 'light' ||
+                      autoLoad.mode === 'hold_safety' ||
+                      autoLoad.mode === 'hold_trail'
+                    ? 'bg-[var(--status-yellow-bg)] text-[var(--status-yellow-text)]'
+                    : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)]';
 
               return (
                 <div key={ex.id} className="p-5 space-y-3">
@@ -1064,10 +1087,14 @@ export function TodayView({
                     </div>
                   </div>
 
-                  {/* Per-exercise Progression Recommendation */}
-                  {prog.eligible && prog.suggestedWeightKg !== null && (
-                    <div className="rounded-xl bg-[var(--bg-sage-soft)] px-3.5 py-2.5 text-[var(--accent-sage)] type-sm font-medium">
-                      증량 제안: 지난 기록 {prog.lastWeightKg}kg → 오늘 <strong>{prog.suggestedWeightKg}kg</strong> 도전 가능 ({prog.reason})
+                  {/* Hybrid Double Progression Auto-Target Banner */}
+                  {!ex.isBodyweight && (
+                    <div className={`rounded-xl px-3.5 py-2.5 space-y-0.5 ${autoBannerClass}`}>
+                      <div className="flex items-center gap-1.5 type-sm font-bold tabular-nums">
+                        <TrendingUp className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{autoLoad.headline}</span>
+                      </div>
+                      <p className="type-sm opacity-90">{autoLoad.reason}</p>
                     </div>
                   )}
 
@@ -1081,11 +1108,6 @@ export function TodayView({
                       <p className="text-[var(--text-secondary)] border-t border-[var(--border-subtle)] pt-2">
                         <strong>안전 대체 동작:</strong> {ex.alternative}
                       </p>
-                      {ex.progressionEligible && !prog.eligible && (
-                        <p className="text-[var(--text-secondary)]">
-                          <strong>증량 기준:</strong> {prog.reason}
-                        </p>
-                      )}
                     </div>
                   )}
 
@@ -1104,7 +1126,7 @@ export function TodayView({
                             placeholder={ex.isBodyweight ? '맨몸' : defaultWeight !== null ? String(defaultWeight) : '무게'}
                             value={s.weightKg ?? ''}
                             onChange={(e) =>
-                              handleSetChange(ex, effectiveSets, setIdx, {
+                              handleSetChange(ex, effectiveSets, setIdx, autoLoad.targetWeightKg, {
                                 weightKg: e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
                               })
                             }
@@ -1121,10 +1143,10 @@ export function TodayView({
                           <input
                             type="number"
                             min={0}
-                            placeholder={String(ex.repsUpper)}
+                            placeholder={String(autoLoad.targetReps)}
                             value={s.reps ?? ''}
                             onChange={(e) =>
-                              handleSetChange(ex, effectiveSets, setIdx, {
+                              handleSetChange(ex, effectiveSets, setIdx, autoLoad.targetWeightKg, {
                                 reps: e.target.value === '' ? null : Math.max(0, Number(e.target.value)),
                               })
                             }
@@ -1138,9 +1160,9 @@ export function TodayView({
                         <button
                           type="button"
                           onClick={() =>
-                            handleSetChange(ex, effectiveSets, setIdx, {
+                            handleSetChange(ex, effectiveSets, setIdx, autoLoad.targetWeightKg, {
                               completed: !s.completed,
-                              reps: !s.completed && s.reps === null ? ex.repsUpper : s.reps,
+                              reps: !s.completed && s.reps === null ? autoLoad.targetReps : s.reps,
                             })
                           }
                           aria-label={`${ex.name} ${setIdx + 1}세트 완료`}
@@ -1170,7 +1192,11 @@ export function TodayView({
                           <button
                             key={opt.id}
                             type="button"
-                            onClick={() => handleExerciseMeta(ex, effectiveSets, { lastSetEffort: opt.id })}
+                            onClick={() =>
+                              handleExerciseMeta(ex, effectiveSets, autoLoad.targetWeightKg, {
+                                lastSetEffort: opt.id,
+                              })
+                            }
                             className={`ui-transition rounded-lg px-2.5 py-1 type-sm font-semibold ${
                               exLog.lastSetEffort === opt.id
                                 ? 'bg-[var(--bg-surface)] text-[var(--accent-sage)] shadow-xs'
@@ -1185,7 +1211,11 @@ export function TodayView({
                         <input
                           type="checkbox"
                           checked={exLog.goodForm === true}
-                          onChange={(e) => handleExerciseMeta(ex, effectiveSets, { goodForm: e.target.checked })}
+                          onChange={(e) =>
+                            handleExerciseMeta(ex, effectiveSets, autoLoad.targetWeightKg, {
+                              goodForm: e.target.checked,
+                            })
+                          }
                           className="h-4 w-4 accent-[var(--accent-sage)]"
                         />
                         <span>좋은 자세 유지</span>

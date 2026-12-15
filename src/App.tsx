@@ -7,6 +7,7 @@ import { SettingsView } from './components/SettingsView';
 import { TodayView } from './components/TodayView';
 import { WeekView } from './components/WeekView';
 import { buildBlock1Plan, getDayKey } from './data/program';
+import { isWeightExerciseKey } from './engine/progression';
 import {
   computeCurrentSlotFromStartDate,
   createEmptyDayLog,
@@ -86,8 +87,26 @@ export function App() {
       const nextLastWeights = updatedWeight
         ? { ...prev.lastWeights, [updatedWeight.exerciseId]: updatedWeight.weightKg }
         : prev.lastWeights;
+
+      // Auto-register starting weight on first input if user didn't pre-fill it in onboarding/settings
+      let nextProfile = prev.profile;
+      if (
+        updatedWeight &&
+        isWeightExerciseKey(updatedWeight.exerciseId) &&
+        prev.profile.startingWeights[updatedWeight.exerciseId] === null
+      ) {
+        nextProfile = {
+          ...prev.profile,
+          startingWeights: {
+            ...prev.profile.startingWeights,
+            [updatedWeight.exerciseId]: updatedWeight.weightKg,
+          },
+        };
+      }
+
       return {
         ...prev,
+        profile: nextProfile,
         logs: {
           ...prev.logs,
           [dayKey]: nextLog,

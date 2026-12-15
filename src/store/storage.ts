@@ -1,4 +1,10 @@
-import { DEFAULT_PROFILE, getDayKey, getPrevDayKey } from '../data/program';
+import {
+  DEFAULT_PROFILE,
+  DEFAULT_STARTING_WEIGHTS,
+  DEFAULT_WEIGHT_INCREMENTS,
+  getDayKey,
+  getPrevDayKey,
+} from '../data/program';
 import { SAFETY_RULE_VERSION } from '../data/science';
 import type { AppState, DayLog, DayPlan, ExerciseLog, WeekPlan } from '../types/training';
 
@@ -157,7 +163,18 @@ export function loadAppState(): AppState {
     if (!parsed || typeof parsed !== 'object' || !parsed.profile) {
       return createInitialState();
     }
-    const mergedProfile = { ...DEFAULT_PROFILE, ...parsed.profile };
+    const mergedProfile = {
+      ...DEFAULT_PROFILE,
+      ...parsed.profile,
+      startingWeights: {
+        ...DEFAULT_STARTING_WEIGHTS,
+        ...(parsed.profile.startingWeights ?? {}),
+      },
+      weightIncrements: {
+        ...DEFAULT_WEIGHT_INCREMENTS,
+        ...(parsed.profile.weightIncrements ?? {}),
+      },
+    };
     const maxWeeks = mergedProfile.blockLength || 20;
     const selectedWeek = Math.min(maxWeeks, Math.max(1, parsed.selectedWeek ?? 1));
     const selectedDayIndex = Math.min(6, Math.max(0, parsed.selectedDayIndex ?? 0));
@@ -208,7 +225,18 @@ export function parseAndValidateBackup(jsonText: string): { ok: true; state: App
     if (!candidate || !candidate.profile || typeof candidate.profile.athleteName !== 'string') {
       return { ok: false, error: '올바른 원영 100K 백업 파일 형식이 아닙니다.' };
     }
-    const mergedProfile = { ...DEFAULT_PROFILE, ...candidate.profile };
+    const mergedProfile = {
+      ...DEFAULT_PROFILE,
+      ...candidate.profile,
+      startingWeights: {
+        ...DEFAULT_STARTING_WEIGHTS,
+        ...(candidate.profile.startingWeights ?? {}),
+      },
+      weightIncrements: {
+        ...DEFAULT_WEIGHT_INCREMENTS,
+        ...(candidate.profile.weightIncrements ?? {}),
+      },
+    };
     const maxWeeks = mergedProfile.blockLength || 20;
     return {
       ok: true,

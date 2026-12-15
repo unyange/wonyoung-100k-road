@@ -9,6 +9,24 @@ import type {
 
 export const DAY_LABELS = ['월', '화', '수', '목', '금', '토', '일'] as const;
 
+export const DEFAULT_STARTING_WEIGHTS = {
+  ex_a_squat: null,
+  ex_b_bss: null,
+  ex_b_rdl: null,
+  ex_a_shoulder: null,
+  ex_b_row: null,
+  ex_b_triceps: null,
+};
+
+export const DEFAULT_WEIGHT_INCREMENTS = {
+  ex_a_squat: 5,
+  ex_b_bss: 2,
+  ex_b_rdl: 5,
+  ex_a_shoulder: 2,
+  ex_b_row: 2.5,
+  ex_b_triceps: 2.5,
+};
+
 export const DEFAULT_PROFILE: UserProfile = {
   athleteName: '박원영',
   tier: 'conservative',
@@ -21,6 +39,8 @@ export const DEFAULT_PROFILE: UserProfile = {
   startDate: '2026-12-21',
   targetRaceMonth: '2027-10',
   onboardingCompleted: false,
+  startingWeights: { ...DEFAULT_STARTING_WEIGHTS },
+  weightIncrements: { ...DEFAULT_WEIGHT_INCREMENTS },
 };
 
 interface RawWeekTemplate {
@@ -172,15 +192,16 @@ function scaleWeekTargets(raw: RawWeekTemplate, profile: UserProfile) {
 
 function getStrengthSetsConfig(week: number, phase: number, isDeload: boolean, isTrailWeek: boolean, isKneeSensitive: boolean) {
   if (isDeload) {
-    return { primarySets: 2, primaryReps: '8회', repsUpper: 8, primaryRir: 'RIR 4', primaryTempo: '3-0-1-0', auxSets: 1 };
+    return { primarySets: 2, primaryReps: '8회', repsLower: 8, repsUpper: 8, primaryRir: 'RIR 4', primaryTempo: '3-0-1-0', auxSets: 1 };
   }
   if (week >= 18) {
-    return { primarySets: 2, primaryReps: '6회', repsUpper: 6, primaryRir: 'RIR 3~4', primaryTempo: '2-0-1-0', auxSets: 1 };
+    return { primarySets: 2, primaryReps: '6회', repsLower: 6, repsUpper: 6, primaryRir: 'RIR 3~4', primaryTempo: '2-0-1-0', auxSets: 1 };
   }
   if (phase === 1) {
     return {
       primarySets: 2,
       primaryReps: '10~12회',
+      repsLower: 10,
       repsUpper: 12,
       primaryRir: 'RIR 3~4',
       primaryTempo: '3-0-1-0',
@@ -188,15 +209,16 @@ function getStrengthSetsConfig(week: number, phase: number, isDeload: boolean, i
     };
   }
   if (phase === 2) {
-    return { primarySets: 3, primaryReps: '8~10회', repsUpper: 10, primaryRir: 'RIR 3', primaryTempo: '3-0-1-0', auxSets: 2 };
+    return { primarySets: 3, primaryReps: '8~10회', repsLower: 8, repsUpper: 10, primaryRir: 'RIR 3', primaryTempo: '3-0-1-0', auxSets: 2 };
   }
   if (phase === 3) {
-    return { primarySets: 3, primaryReps: '6~8회', repsUpper: 8, primaryRir: 'RIR 2~3', primaryTempo: '3-0-1-0', auxSets: 2 };
+    return { primarySets: 3, primaryReps: '6~8회', repsLower: 6, repsUpper: 8, primaryRir: 'RIR 2~3', primaryTempo: '3-0-1-0', auxSets: 2 };
   }
   if (phase === 4) {
     return {
       primarySets: isTrailWeek ? 2 : 3,
       primaryReps: '5~6회',
+      repsLower: 5,
       repsUpper: 6,
       primaryRir: 'RIR 2~3',
       primaryTempo: '2-0-1-0',
@@ -204,7 +226,7 @@ function getStrengthSetsConfig(week: number, phase: number, isDeload: boolean, i
     };
   }
   // Week 17
-  return { primarySets: 2, primaryReps: '5~6회', repsUpper: 6, primaryRir: 'RIR 3', primaryTempo: '2-0-1-0', auxSets: 2 };
+  return { primarySets: 2, primaryReps: '5~6회', repsLower: 5, repsUpper: 6, primaryRir: 'RIR 3', primaryTempo: '2-0-1-0', auxSets: 2 };
 }
 
 function buildStrengthA(
@@ -224,6 +246,7 @@ function buildStrengthA(
       category: 'knee_primary',
       sets: cfg.primarySets,
       repsLabel: cfg.primaryReps,
+      repsLower: cfg.repsLower,
       repsUpper: cfg.repsUpper,
       tempo: cfg.primaryTempo,
       targetRir: cfg.primaryRir,
@@ -243,6 +266,7 @@ function buildStrengthA(
       category: 'posterior',
       sets: isDeload ? 1 : 2,
       repsLabel: phase >= 3 ? '8~10회' : '10~12회',
+      repsLower: phase >= 3 ? 8 : 10,
       repsUpper: phase >= 3 ? 10 : 12,
       tempo: '3-0-1-0',
       targetRir: 'RIR 3~4',
@@ -262,6 +286,7 @@ function buildStrengthA(
       category: 'calf',
       sets: isDeload ? 1 : Math.min(3, cfg.auxSets + (phase >= 2 ? 1 : 0)),
       repsLabel: phase >= 3 ? '좌우 12~15회 (또는 양발 20회)' : '15~20회',
+      repsLower: phase >= 3 ? 12 : 15,
       repsUpper: phase >= 3 ? 15 : 20,
       tempo: '2-1-2-1',
       targetRir: 'RIR 2~3',
@@ -282,6 +307,7 @@ function buildStrengthA(
       category: 'upper_pole',
       sets: isDeload ? 1 : 2,
       repsLabel: '10~15회',
+      repsLower: 10,
       repsUpper: 15,
       tempo: '2-0-1-1',
       targetRir: 'RIR 3',
@@ -318,6 +344,7 @@ function buildStrengthB(
       category: 'knee_primary',
       sets: lowerPrimarySets,
       repsLabel: `좌우 ${cfg.primaryReps}`,
+      repsLower: cfg.repsLower,
       repsUpper: cfg.repsUpper,
       tempo: bssTempo,
       targetRir: cfg.primaryRir,
@@ -338,6 +365,7 @@ function buildStrengthB(
       category: 'posterior',
       sets: lowerPrimarySets,
       repsLabel: cfg.primaryReps,
+      repsLower: cfg.repsLower,
       repsUpper: cfg.repsUpper,
       tempo: cfg.primaryTempo,
       targetRir: cfg.primaryRir,
@@ -357,6 +385,7 @@ function buildStrengthB(
       category: 'calf',
       sets: isDeload || isTrailWeek ? 1 : 2,
       repsLabel: '15~20회',
+      repsLower: 15,
       repsUpper: 20,
       tempo: '2-1-2-1',
       targetRir: 'RIR 2~3',
@@ -376,6 +405,7 @@ function buildStrengthB(
       category: 'upper_pole',
       sets: isDeload ? 1 : 2,
       repsLabel: '10~15회',
+      repsLower: 10,
       repsUpper: 15,
       tempo: '2-1-2-0',
       targetRir: 'RIR 3',
@@ -398,6 +428,7 @@ function buildStrengthB(
       category: 'upper_pole',
       sets: isDeload ? 1 : 2,
       repsLabel: '12~20회',
+      repsLower: 12,
       repsUpper: 20,
       tempo: '2-0-1-1',
       targetRir: 'RIR 3',
@@ -409,7 +440,7 @@ function buildStrengthB(
       ],
       lightSets: 1,
       lightNote: '가벼운 무게 1세트',
-      progressionEligible: false,
+      progressionEligible: true,
     });
   }
 

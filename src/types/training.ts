@@ -22,6 +22,26 @@ export type GeneralCondition = 'good' | 'normal' | 'tired';
 export type InSessionPainChange = 'none_or_better' | 'plus_one' | 'plus_two_or_function';
 export type LastSetEffort = 'target_rir_met' | 'hard' | 'near_failure';
 
+export interface StartingWeights {
+  ex_a_squat: number | null;
+  ex_b_bss: number | null;
+  ex_b_rdl: number | null;
+  ex_a_shoulder: number | null;
+  ex_b_row: number | null;
+  ex_b_triceps: number | null;
+}
+
+export interface WeightIncrements {
+  ex_a_squat: number;
+  ex_b_bss: number;
+  ex_b_rdl: number;
+  ex_a_shoulder: number;
+  ex_b_row: number;
+  ex_b_triceps: number;
+}
+
+export type WeightExerciseKey = keyof StartingWeights;
+
 export interface UserProfile {
   athleteName: string;
   tier: VolumeTier;
@@ -34,6 +54,8 @@ export interface UserProfile {
   startDate: string; // YYYY-MM-DD (Asia/Seoul)
   targetRaceMonth: string; // e.g. '2027-10'
   onboardingCompleted: boolean;
+  startingWeights: StartingWeights;
+  weightIncrements: WeightIncrements;
 }
 
 export interface ScienceCitation {
@@ -62,6 +84,7 @@ export interface ExercisePrescription {
   category: 'knee_primary' | 'knee_control' | 'posterior' | 'calf' | 'hip_core' | 'upper_pole' | 'plyo';
   sets: number;
   repsLabel: string;
+  repsLower: number;
   repsUpper: number; // for progression check
   tempo: string; // e.g. "3-0-1-0"
   targetRir: string; // e.g. "RIR 3"
@@ -215,6 +238,27 @@ export interface SafetyEvaluation {
   progressionAllowed: boolean;
   reasons: string[];
   ruleVersion: string;
+}
+
+export type AutoLoadMode =
+  | 'unset'
+  | 'baseline'
+  | 'reps_build'
+  | 'step_up'
+  | 'deload'
+  | 'hold_trail'
+  | 'hold_safety'
+  | 'light';
+
+export interface AutoLoadTarget {
+  exerciseId: string;
+  targetWeightKg: number | null;
+  targetReps: number;
+  incrementKg: number;
+  mode: AutoLoadMode;
+  headline: string;
+  reason: string;
+  isFromHistory: boolean;
 }
 
 export interface ProgressionRecommendation {

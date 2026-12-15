@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Smartphone, Trash2, Upload } from 'lucide-react';
 import { exportBackupJson, parseAndValidateBackup } from '../store/storage';
+import { WeightSetupPanel } from './WeightSetupPanel';
 import type {
   AppState,
   BlockLength,
@@ -62,6 +63,24 @@ export function SettingsView({
         <p className="type-sm font-medium text-[var(--accent-sage)]">맞춤 설정 및 기록 보호</p>
         <h1 className="type-display text-[var(--text-primary)]">설정 · 백업</h1>
       </header>
+
+      {/* Starting Weights & Progressive Overload Config (placed at top of Settings for instant access!) */}
+      <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+        <WeightSetupPanel
+          startingWeights={profile.startingWeights}
+          weightIncrements={profile.weightIncrements}
+          onChangeWeight={(key, value) =>
+            onUpdateProfile({
+              startingWeights: { ...profile.startingWeights, [key]: value },
+            })
+          }
+          onChangeIncrement={(key, step) =>
+            onUpdateProfile({
+              weightIncrements: { ...profile.weightIncrements, [key]: step },
+            })
+          }
+        />
+      </section>
 
       {/* Profile Calibration */}
       <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)]">
